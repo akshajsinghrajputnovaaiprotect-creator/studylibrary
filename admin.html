@@ -11,7 +11,7 @@
 <label>Google Drive PDF link (Anyone with the link → Viewer)</label><input id="u" placeholder="https://drive.google.com/file/d/…/view">
 <p><button class="btn" id="sv">Save</button> <span id="m" class="mu"></span></p></div>
 <div class="panel"><b>📥 Bulk import</b>
-<p class="mu" style="text-align:left;padding:4px 0">Har line me: <code>Class | Category | Subject | Title | Year | Drive link</code><br>Category: ncert / solution / sample / pyq. Year khali chhod sakte ho. Docs se text copy karke yahan paste karo, ya Google Sheet ka link daalo (Sheet me 6 columns, same order).</p>
+<p class="mu" style="text-align:left;padding:4px 0">Har line me: <code>Class | Category | Subject | Title | Year | Drive link ya official NCERT/CBSE PDF link</code><br>Category: ncert / solution / sample / pyq. Year khali chhod sakte ho. Docs se text copy karke yahan paste karo, ya Google Sheet ka link daalo (Sheet me 6 columns, same order).</p>
 <input id="bs" placeholder="Google Sheet link (optional)"><p><button class="btn g" id="bl">Sheet se load</button></p>
 <textarea id="bt" rows="8" style="width:100%;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:13px monospace" placeholder="10 | ncert | Mathematics | Chapter 1 – Real Numbers | | https://drive.google.com/file/d/XXXX/view&#10;10 | pyq | Science | Board Paper | 2024 | https://drive.google.com/file/d/YYYY/view"></textarea>
 <p><button class="btn g" id="bc">1. Check</button> <button class="btn" id="bi" disabled>2. Import</button></p><div id="bm" class="mu" style="text-align:left;white-space:pre-wrap"></div></div>
@@ -38,7 +38,7 @@ $("ns").onclick=async()=>{const t=$("nt1").value.trim(),l=$("nt3").value.trim();
  try{await addDoc(collection(db,"notices"),{title:t,text:$("nt2").value.trim(),link:l,at:Date.now()});$("nm").textContent="Bhej di ✓";["nt1","nt2","nt3"].forEach(k=>$(k).value="")}catch(e){$("nm").textContent="Fail: admin nahi hai"}};
 let un=null,existing=new Set(),ready=[];
 // Admin email code me nahi hai. Admin kaun hai ye sirf Firebase rules (server) decide karte hain.
-onAuthStateChanged(auth,u=>{$("login").style.display=u?"none":"block";$("app").style.display=u?"block":"none";un&&un();if(u)un=onSnapshot(query(collection(db,"materials"),orderBy("at","desc")),s=>{const L=$("l");L.innerHTML="";existing=new Set(s.docs.map(d=>{const z=d.data();return z.cls+"|"+z.cat+"|"+z.fileId}));s.docs.forEach(d=>{const i=d.data(),r=document.createElement("div");r.className="card";r.style.margin="8px 0";r.innerHTML='<div><small></small><br><b></b></div><button class="btn r">Delete</button>';r.querySelector("small").textContent=`Class ${i.cls} · ${i.cat} · ${i.subject}`;r.querySelector("b").textContent=i.title;
+onAuthStateChanged(auth,u=>{$("login").style.display=u?"none":"block";$("app").style.display=u?"block":"none";un&&un();if(u)un=onSnapshot(query(collection(db,"materials"),orderBy("at","desc")),s=>{const L=$("l");L.innerHTML="";existing=new Set(s.docs.map(d=>{const z=d.data();return z.cls+"|"+z.cat+"|"+(z.fileId||z.url)}));s.docs.forEach(d=>{const i=d.data(),r=document.createElement("div");r.className="card";r.style.margin="8px 0";r.innerHTML='<div><small></small><br><b></b></div><button class="btn r">Delete</button>';r.querySelector("small").textContent=`Class ${i.cls} · ${i.cat} · ${i.subject}`;r.querySelector("b").textContent=i.title;
  r.querySelector("button").onclick=async()=>{if(confirm("Delete?"))try{await deleteDoc(doc(db,"materials",d.id))}catch(e){alert("Permission nahi hai ya error")}};L.appendChild(r)})},()=>{})});
 $("sv").onclick=async()=>{const m=$("m"),s=$("s").value.trim(),t=$("t").value.trim(),u=$("u").value.trim();
  const x=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
@@ -60,13 +60,13 @@ $("bc").onclick=()=>{ready=[];const bad=[],seen=new Set();let dup=0;
   const p=(ln.includes("|")?ln.split("|"):ln.split("\t")).map(x=>x.trim());
   if(/^class/i.test(p[0]))return;
   if(p.length<5||p.length>6){bad.push("Line "+(n+1)+": 5 ya 6 hisse chahiye");return}
-  const link=p[p.length-1],year=p.length==6?p[4]:"",cls=+(p[0].match(/\d+/)||[0])[0],cat=catOf(p[1]),fid=idOf(link);
+  const link=p[p.length-1],year=p.length==6?p[4]:"",cls=+(p[0].match(/\d+/)||[0])[0],cat=catOf(p[1]),fid=idOf(link),off=!fid&&/^https:\/\/(www\.)?(ncert\.nic\.in|cbseacademic\.nic\.in)\/\S+\.pdf$/i.test(link)?link:null;
   if(!CLASSES.includes(cls)){bad.push("Line "+(n+1)+": class 6-12 hi");return}
   if(!cat){bad.push("Line "+(n+1)+": category samajh nahi aayi");return}
   if(!p[2]||!p[3]){bad.push("Line "+(n+1)+": subject/title khali");return}
-  if(!fid){bad.push("Line "+(n+1)+": Drive link galat");return}
-  const k=cls+"|"+cat+"|"+fid;if(existing.has(k)||seen.has(k)){dup++;return}seen.add(k);
-  ready.push({cls,cat,subject:p[2],title:p[3],year,fileId:fid})});
+  if(!fid&&!off){bad.push("Line "+(n+1)+": link galat (Drive ya official ncert.nic.in/cbseacademic.nic.in PDF chahiye)");return}
+  const k=cls+"|"+cat+"|"+(fid||off);if(existing.has(k)||seen.has(k)){dup++;return}seen.add(k);
+  ready.push(fid?{cls,cat,subject:p[2],title:p[3],year,fileId:fid}:{cls,cat,subject:p[2],title:p[3],year,url:off})});
  $("bm").textContent=`✅ ${ready.length} import honge\n♻️ ${dup} pehle se hain (skip)\n❌ ${bad.length} galat`+(bad.length?"\n"+bad.slice(0,15).join("\n"):"");
  $("bi").disabled=!ready.length};
 $("bi").onclick=async()=>{$("bi").disabled=true;$("bm").textContent="Importing…";

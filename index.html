@@ -30,7 +30,7 @@ function render(){
  const L=$("list");L.innerHTML=f.length?"":'<div class="mu" style="grid-column:1/-1">Is section me abhi kuch nahi hai.</div>';
  f.forEach(i=>{const d=document.createElement("div");d.className="card";d.innerHTML='<div><span class="tag"></span><span class="tag" style="background:#22d3ee33;color:#a5f3fc"></span><br><b></b></div><button class="btn">📖 Open PDF</button>';
   const [t1,t2]=d.querySelectorAll(".tag");t1.textContent=i.subject;t2.textContent=i.year||"PDF";d.querySelector("b").textContent=i.title;
-  d.querySelector("button").onclick=()=>{$("vt").textContent=i.title;$("vf").src="https://drive.google.com/file/d/"+i.fileId+"/preview";$("vd").href="https://drive.google.com/uc?export=download&id="+i.fileId;$("v").classList.add("on")};L.appendChild(d)})}
+  d.querySelector("button").onclick=()=>{$("vt").textContent=i.title;if(i.fileId){$("vf").src="https://drive.google.com/file/d/"+i.fileId+"/preview";$("vd").href="https://drive.google.com/uc?export=download&id="+i.fileId}else{$("vf").src="https://docs.google.com/gview?embedded=1&url="+encodeURIComponent(i.url);$("vd").href=i.url}$("v").classList.add("on")};L.appendChild(d)})}
 $("sub").onchange=e=>{sub=e.target.value;render()};$("q").oninput=render;
 $("vx").onclick=()=>{$("v").classList.remove("on");$("vf").src="about:blank"};
 load();render();
