@@ -10,14 +10,14 @@
 <div class="grid" id="list"></div>
 </div>
 <div id="nt" style="position:fixed;inset:0;background:#000b;display:none;z-index:8;align-items:flex-start;justify-content:center;padding:70px 14px"><div class="panel" style="max-width:520px;width:100%;background:#12152a;max-height:75vh;overflow:auto"><div style="display:flex;justify-content:space-between"><b>🔔 Notifications</b><button class="btn r" id="nx">✕</button></div><div id="nl"></div></div></div>
-<div id="v"><header><b id="vt" style="align-self:center"></b><div style="display:flex;gap:8px"><a class="btn g" id="vd" download target="_blank" rel="noopener">⬇ Download</a><button class="btn r" id="vx">✕</button></div></header><iframe id="vf"></iframe></div>
+<div id="v"><header><b id="vt" style="align-self:center"></b><div style="display:flex;gap:6px"><button class="btn g" id="vr" title="Reload">↻</button><a class="btn g" id="vn" target="_blank" rel="noopener">↗</a><a class="btn g" id="vd" target="_blank" rel="noopener">⬇</a><button class="btn r" id="vx">✕</button></div></header><iframe id="vf"></iframe></div>
 <script type="module">
 import {firebaseConfig} from "./firebase-config.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getFirestore,collection,query,where,onSnapshot,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const db=getFirestore(initializeApp(firebaseConfig));
 const CLASSES=[6,7,8,9,10,11,12],CATS=["NCERT Book","Solutions","Sample Paper","PYQ (10 Years)"];
-let cls=10,cat=CATS[0],sub="",items=[],un=null;const $=i=>document.getElementById(i);
+let cur="",cls=10,cat=CATS[0],sub="",items=[],un=null;const $=i=>document.getElementById(i);
 function chips(el,arr,cur,fn,fmt){el.innerHTML="";arr.forEach(v=>{const b=document.createElement("button");b.className="chip"+(v===cur?" on":"");b.textContent=fmt?fmt(v):v;b.onclick=()=>{fn(v);render()};el.appendChild(b)})}
 function load(){un&&un();un=onSnapshot(query(collection(db,"materials"),where("cls","==",cls)),s=>{items=s.docs.map(d=>d.data());render()},()=>{$("list").innerHTML='<div class="mu">Load nahi hua. Config check karo.</div>'})}
 function render(){
@@ -30,8 +30,9 @@ function render(){
  const L=$("list");L.innerHTML=f.length?"":'<div class="mu" style="grid-column:1/-1">Is section me abhi kuch nahi hai.</div>';
  f.forEach(i=>{const d=document.createElement("div");d.className="card";d.innerHTML='<div><span class="tag"></span><span class="tag" style="background:#22d3ee33;color:#a5f3fc"></span><br><b></b></div><button class="btn">📖 Open PDF</button>';
   const [t1,t2]=d.querySelectorAll(".tag");t1.textContent=i.subject;t2.textContent=i.year||"PDF";d.querySelector("b").textContent=i.title;
-  d.querySelector("button").onclick=()=>{$("vt").textContent=i.title;if(i.fileId){$("vf").src="https://drive.google.com/file/d/"+i.fileId+"/preview";$("vd").href="https://drive.google.com/uc?export=download&id="+i.fileId}else{$("vf").src="https://docs.google.com/gview?embedded=1&url="+encodeURIComponent(i.url);$("vd").href=i.url}$("v").classList.add("on")};L.appendChild(d)})}
+  d.querySelector("button").onclick=()=>{$("vt").textContent=i.title;if(i.fileId){cur="https://drive.google.com/file/d/"+i.fileId+"/preview";$("vn").href="https://drive.google.com/file/d/"+i.fileId+"/view";$("vd").href="https://drive.google.com/uc?export=download&id="+i.fileId}else{cur="https://docs.google.com/gview?embedded=1&url="+encodeURIComponent(i.url);$("vn").href="https://docs.google.com/viewer?url="+encodeURIComponent(i.url);$("vd").href=i.url}$("vf").src=cur;$("v").classList.add("on")};L.appendChild(d)})}
 $("sub").onchange=e=>{sub=e.target.value;render()};$("q").oninput=render;
+$("vr").onclick=()=>{$("vf").src="about:blank";setTimeout(()=>{$("vf").src=cur},150)};
 $("vx").onclick=()=>{$("v").classList.remove("on");$("vf").src="about:blank"};
 load();render();
 let ns=[];const seenKey="sl_seen";
