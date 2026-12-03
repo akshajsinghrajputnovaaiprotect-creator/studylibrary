@@ -3,17 +3,18 @@
 <meta name="theme-color" content="#0b0d17"><title>Study Library – Class 6 to 12</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css"></head><body>
 <div class="w">
-<nav><div class="logo">📚 StudyLibrary</div><div style="display:flex;gap:8px"><button class="btn g" id="ins" style="display:none">📲 Install App</button><a class="btn" id="apk" style="display:none" download>⬇ Download APK</a></div></nav>
+<nav><div class="logo">📚 StudyLibrary</div><div style="display:flex;gap:8px"><button class="btn g" id="bell" style="position:relative">🔔<span id="bd" style="display:none;position:absolute;top:-6px;right:-6px;background:#e5484d;border-radius:99px;font-size:11px;padding:1px 6px"></span></button><button class="btn g" id="ins" style="display:none">📲 Install App</button><a class="btn" id="apk" style="display:none" download>⬇ Download APK</a></div></nav>
 <div class="hero"><h1>NCERT, Solutions, Sample Papers &amp; <span class="grad">10 Year PYQ</span></h1><p>Class 6 se 12 tak, sab ek jagah. PDF seedha yahin khulta hai.</p></div>
 <div class="row" id="cls"></div><div class="row" id="cat"></div>
 <div style="display:grid;gap:8px;grid-template-columns:1fr 1fr"><select id="sub"></select><input id="q" placeholder="🔎 Search…"></div>
 <div class="grid" id="list"></div>
 </div>
+<div id="nt" style="position:fixed;inset:0;background:#000b;display:none;z-index:8;align-items:flex-start;justify-content:center;padding:70px 14px"><div class="panel" style="max-width:520px;width:100%;background:#12152a;max-height:75vh;overflow:auto"><div style="display:flex;justify-content:space-between"><b>🔔 Notifications</b><button class="btn r" id="nx">✕</button></div><div id="nl"></div></div></div>
 <div id="v"><header><b id="vt" style="align-self:center"></b><div style="display:flex;gap:8px"><a class="btn g" id="vd" download target="_blank" rel="noopener">⬇ Download</a><button class="btn r" id="vx">✕</button></div></header><iframe id="vf"></iframe></div>
 <script type="module">
 import {firebaseConfig} from "./firebase-config.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getFirestore,collection,query,where,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,query,where,onSnapshot,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const db=getFirestore(initializeApp(firebaseConfig));
 const CLASSES=[6,7,8,9,10,11,12],CATS=["NCERT Book","Solutions","Sample Paper","PYQ (10 Years)"];
 let cls=10,cat=CATS[0],sub="",items=[],un=null;const $=i=>document.getElementById(i);
@@ -33,6 +34,24 @@ function render(){
 $("sub").onchange=e=>{sub=e.target.value;render()};$("q").oninput=render;
 $("vx").onclick=()=>{$("v").classList.remove("on");$("vf").src="about:blank"};
 load();render();
+let ns=[];const seenKey="sl_seen";
+const seen=()=>{try{return +localStorage.getItem(seenKey)||0}catch(e){return 0}};
+function drawN(){const n=ns.filter(x=>x.at>seen()).length;$("bd").style.display=n?"":"none";$("bd").textContent=n;
+ const L=$("nl");L.innerHTML=ns.length?"":'<div class="mu">Abhi koi notification nahi.</div>';
+ ns.forEach(x=>{const d=document.createElement("div");d.className="card";d.style.margin="8px 0";d.innerHTML="<div><b></b><small></small></div>";d.querySelector("b").textContent=x.title;
+  d.querySelector("small").textContent=(x.text||"")+" · "+new Date(x.at).toLocaleDateString("en-IN");
+  if(/^https:\/\//.test(x.link||"")){const a=document.createElement("a");a.className="btn";a.textContent="Open";a.href=x.link;a.target="_blank";a.rel="noopener";d.appendChild(a)}L.appendChild(d)})}
+let first=true;onSnapshot(query(collection(db,"notices"),orderBy("at","desc"),limit(15)),sn=>{
+ const old=ns.length;ns=sn.docs.map(d=>d.data());drawN();
+ if(!first&&ns.length&&"Notification" in window&&Notification.permission==="granted"&&ns[0].at>seen()){navigator.serviceWorker.ready.then(r=>r.showNotification(ns[0].title,{body:ns[0].text||"",icon:"icon-192.png"})).catch(()=>{})}
+ first=false},()=>{});
+$("bell").onclick=()=>{$("nt").style.display="flex";try{localStorage.setItem(seenKey,Date.now())}catch(e){}drawN();
+ if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()};
+$("nx").onclick=()=>$("nt").style.display="none";
+// Push (app band hone par bhi): OneSignal App ID yahan daalo (README dekho). Khali = band.
+const ONESIGNAL_APP_ID="";
+if(ONESIGNAL_APP_ID){const o=document.createElement("script");o.src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";o.defer=true;document.head.appendChild(o);
+ window.OneSignalDeferred=window.OneSignalDeferred||[];OneSignalDeferred.push(async O=>{await O.init({appId:ONESIGNAL_APP_ID})})}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 let dp=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("ins").style.display=""});
 $("ins").onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null;$("ins").style.display="none"}};

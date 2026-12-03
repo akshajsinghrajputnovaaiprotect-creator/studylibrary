@@ -15,6 +15,11 @@
 <input id="bs" placeholder="Google Sheet link (optional)"><p><button class="btn g" id="bl">Sheet se load</button></p>
 <textarea id="bt" rows="8" style="width:100%;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:13px monospace" placeholder="10 | ncert | Mathematics | Chapter 1 – Real Numbers | | https://drive.google.com/file/d/XXXX/view&#10;10 | pyq | Science | Board Paper | 2024 | https://drive.google.com/file/d/YYYY/view"></textarea>
 <p><button class="btn g" id="bc">1. Check</button> <button class="btn" id="bi" disabled>2. Import</button></p><div id="bm" class="mu" style="text-align:left;white-space:pre-wrap"></div></div>
+<div class="panel"><b>🔔 Notification bhejo</b>
+<label>Title</label><input id="nt1" placeholder="e.g. Class 10 Sample Paper 2026 add ho gaya">
+<label>Message (optional)</label><input id="nt2"><label>Link (optional, https://…)</label><input id="nt3">
+<p><button class="btn" id="ns">Send</button> <span id="nm" class="mu"></span></p>
+<p class="mu" style="text-align:left;padding:0">Naya material add/import hone par notification apne aap chali jati hai.</p></div>
 <div class="panel"><b>Added material</b><div id="l"></div></div>
 <button class="btn r" id="lo">Logout</button></div></div>
 <script type="module">
@@ -27,6 +32,10 @@ const CLASSES=[6,7,8,9,10,11,12],CATS=["NCERT Book","Solutions","Sample Paper","
 $("c").innerHTML=CLASSES.map(c=>`<option value="${c}">Class ${c}</option>`).join("");$("k").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
 $("gb").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(()=>$("lm").textContent="Login fail");
 $("lo").onclick=()=>signOut(auth);
+const notify=(title,text="",link="")=>addDoc(collection(db,"notices"),{title,text,link,at:Date.now()}).catch(()=>{});
+$("ns").onclick=async()=>{const t=$("nt1").value.trim(),l=$("nt3").value.trim();if(!t){$("nm").textContent="Title likho";return}
+ if(l&&!/^https:\/\//.test(l)){$("nm").textContent="Link https se shuru ho";return}
+ try{await addDoc(collection(db,"notices"),{title:t,text:$("nt2").value.trim(),link:l,at:Date.now()});$("nm").textContent="Bhej di ✓";["nt1","nt2","nt3"].forEach(k=>$(k).value="")}catch(e){$("nm").textContent="Fail: admin nahi hai"}};
 let un=null,existing=new Set(),ready=[];
 // Admin email code me nahi hai. Admin kaun hai ye sirf Firebase rules (server) decide karte hain.
 onAuthStateChanged(auth,u=>{$("login").style.display=u?"none":"block";$("app").style.display=u?"block":"none";un&&un();if(u)un=onSnapshot(query(collection(db,"materials"),orderBy("at","desc")),s=>{const L=$("l");L.innerHTML="";existing=new Set(s.docs.map(d=>{const z=d.data();return z.cls+"|"+z.cat+"|"+z.fileId}));s.docs.forEach(d=>{const i=d.data(),r=document.createElement("div");r.className="card";r.style.margin="8px 0";r.innerHTML='<div><small></small><br><b></b></div><button class="btn r">Delete</button>';r.querySelector("small").textContent=`Class ${i.cls} · ${i.cat} · ${i.subject}`;r.querySelector("b").textContent=i.title;
@@ -35,7 +44,7 @@ $("sv").onclick=async()=>{const m=$("m"),s=$("s").value.trim(),t=$("t").value.tr
  const x=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/);
  if(!s||!t||!x){m.textContent="Subject, title aur sahi Drive link zaroori hai";return}
  try{await addDoc(collection(db,"materials"),{cls:+$("c").value,cat:$("k").value,subject:s,title:t,year:$("y").value.trim(),fileId:x[1],at:Date.now()});
-  m.textContent="Saved ✓";["s","t","y","u"].forEach(k=>$(k).value="")}catch(e){m.textContent="Fail: ye account admin nahi hai"}};
+  notify("Naya material: "+t,"Class "+$("c").value+" · "+$("k").value+" · "+s);m.textContent="Saved ✓";["s","t","y","u"].forEach(k=>$(k).value="")}catch(e){m.textContent="Fail: ye account admin nahi hai"}};
 
 const catOf=t=>{t=t.toLowerCase();return /pyq|previous|10 y/.test(t)?CATS[3]:/sample/.test(t)?CATS[2]:/sol/.test(t)?CATS[1]:/ncert|book/.test(t)?CATS[0]:null};
 const idOf=u=>(u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/)||[])[1];
@@ -62,6 +71,6 @@ $("bc").onclick=()=>{ready=[];const bad=[],seen=new Set();let dup=0;
  $("bi").disabled=!ready.length};
 $("bi").onclick=async()=>{$("bi").disabled=true;$("bm").textContent="Importing…";
  try{for(let i=0;i<ready.length;i+=400){const b=writeBatch(db);ready.slice(i,i+400).forEach((x,j)=>b.set(doc(collection(db,"materials")),{...x,at:Date.now()+i+j}));await b.commit()}
-  $("bm").textContent=`✅ ${ready.length} material add ho gaye`;$("bt").value="";ready=[]}
+  notify(ready.length+" naye material add hue","Site check karo");$("bm").textContent=`✅ ${ready.length} material add ho gaye`;$("bt").value="";ready=[]}
  catch(e){$("bm").textContent="Fail: ye account admin nahi hai ya error";$("bi").disabled=false}};
 </script></body></html>
