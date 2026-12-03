@@ -49,9 +49,9 @@ $("bell").onclick=()=>{$("nt").style.display="flex";try{localStorage.setItem(see
  if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()};
 $("nx").onclick=()=>$("nt").style.display="none";
 // Push (app band hone par bhi): OneSignal App ID yahan daalo (README dekho). Khali = band.
-const ONESIGNAL_APP_ID="";
+const ONESIGNAL_APP_ID="12f4f192-a962-4abf-8bcf-480ee823915f";
 if(ONESIGNAL_APP_ID){const o=document.createElement("script");o.src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";o.defer=true;document.head.appendChild(o);
- window.OneSignalDeferred=window.OneSignalDeferred||[];OneSignalDeferred.push(async O=>{await O.init({appId:ONESIGNAL_APP_ID})})}
+ window.OneSignalDeferred=window.OneSignalDeferred||[];OneSignalDeferred.push(async O=>{await O.init({appId:ONESIGNAL_APP_ID,safari_web_id:"web.onesignal.auto.64337d6b-67cd-4296-b41c-d41bc6b4a874"})})}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 let dp=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("ins").style.display=""});
 $("ins").onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;dp=null;$("ins").style.display="none"}};
